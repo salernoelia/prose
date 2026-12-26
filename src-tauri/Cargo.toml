@@ -30,9 +30,19 @@ lopdf = "0.42.0"
 tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"
 percent-encoding = "2"
-keyring = "3"
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls"] }
 quick-xml = "0.37"
+
+# `keyring` enables no backend by default and falls back to an in-memory mock, so
+# each platform names its own. It has none for Android (see credentials.rs).
+[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
+keyring = { version = "3", features = ["apple-native"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+keyring = { version = "3", features = ["windows-native"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
 
 # iOS hands Share / "Open in place" files to us as security-scoped URLs that
 # `std::fs` cannot read until the scope is started. We reach for that scope

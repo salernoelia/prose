@@ -1,136 +1,257 @@
 //! OS keychain credential store via the `keyring` crate.
 //!
-//! Secrets never touch SQLite or the filesystem; the OS provides the secure
-//! enclave on each platform (Keychain on macOS/iOS, Secret Service on Linux,
-//! Credential Manager on Windows).
+//! Secrets live only in the platform's secure store (Keychain on macOS/iOS,
+//! Secret Service on Linux, Credential Manager on Windows). Earlier releases
+//! also wrote them to a plaintext file, which is moved into the store and
+//! removed on startup.
+//!
+//! `keyring` has no Android backend, so Android still keeps them in a file in
+//! the app's private directory.
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 
 use crate::domain::error::DomainError;
 use crate::domain::ports::CredentialStore;
 
-/// Credential store backed by the OS keychain, with a secure-directory fallback.
-pub struct KeyringCredentialStore {
+const FILE_NAME: &str = ".credentials.json";
+
+/// The platform's secret storage, separated out so migration is testable.
+trait Vault: Send + Sync {
+    fn set(&self, key: &str, secret: &str) -> Result<(), DomainError>;
+    fn get(&self, key: &str) -> Result<Option<String>, DomainError>;
+    fn delete(&self, key: &str) -> Result<(), DomainError>;
+}
+
+#[cfg(not(target_os = "android"))]
+struct Keychain {
     service: String,
-    fallback_dir: std::path::PathBuf,
+}
+
+#[cfg(not(target_os = "android"))]
+impl Keychain {
+    fn entry(&self, key: &str) -> Result<keyring::Entry, DomainError> {
+        keyring::Entry::new(&self.service, key).map_err(storage)
+    }
+}
+
+#[cfg(not(target_os = "android"))]
+impl Vault for Keychain {
+    fn set(&self, key: &str, secret: &str) -> Result<(), DomainError> {
+        self.entry(key)?.set_password(secret).map_err(storage)
+    }
+
+    fn get(&self, key: &str) -> Result<Option<String>, DomainError> {
+        match self.entry(key)?.get_password() {
+            Ok(secret) => Ok(Some(secret)),
+            Err(keyring::Error::NoEntry) => Ok(None),
+            Err(e) => Err(storage(e)),
+        }
+    }
+
+    fn delete(&self, key: &str) -> Result<(), DomainError> {
+        match self.entry(key)?.delete_credential() {
+            Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+            Err(e) => Err(storage(e)),
+        }
+    }
+}
+
+/// A JSON map on disk: the Android store, and the legacy file elsewhere.
+struct FileVault {
+    path: PathBuf,
+}
+
+impl FileVault {
+    fn read(&self) -> Result<HashMap<String, String>, DomainError> {
+        if !self.path.exists() {
+            return Ok(HashMap::new());
+        }
+        let bytes = std::fs::read(&self.path).map_err(storage)?;
+        Ok(serde_json::from_slice(&bytes).unwrap_or_default())
+    }
+
+    fn write(&self, map: &HashMap<String, String>) -> Result<(), DomainError> {
+        if map.is_empty() {
+            if self.path.exists() {
+                std::fs::remove_file(&self.path).map_err(storage)?;
+            }
+            return Ok(());
+        }
+        let json = serde_json::to_vec(map).map_err(storage)?;
+        std::fs::write(&self.path, json).map_err(storage)
+    }
+}
+
+impl Vault for FileVault {
+    fn set(&self, key: &str, secret: &str) -> Result<(), DomainError> {
+        let mut map = self.read()?;
+        map.insert(key.to_string(), secret.to_string());
+        self.write(&map)
+    }
+
+    fn get(&self, key: &str) -> Result<Option<String>, DomainError> {
+        Ok(self.read()?.remove(key))
+    }
+
+    fn delete(&self, key: &str) -> Result<(), DomainError> {
+        let mut map = self.read()?;
+        map.remove(key);
+        self.write(&map)
+    }
+}
+
+/// Credential store backed by the OS keychain.
+pub struct KeyringCredentialStore {
+    vault: Box<dyn Vault>,
+    /// Plaintext file from earlier releases, `None` where it is the store.
+    legacy: Option<FileVault>,
 }
 
 impl KeyringCredentialStore {
-    pub fn new(service: impl Into<String>, fallback_dir: std::path::PathBuf) -> Self {
-        KeyringCredentialStore {
+    #[cfg(not(target_os = "android"))]
+    pub fn new(service: impl Into<String>, data_dir: impl AsRef<Path>) -> Self {
+        let vault = Keychain {
             service: service.into(),
-            fallback_dir,
+        };
+        let legacy = FileVault {
+            path: data_dir.as_ref().join(FILE_NAME),
+        };
+        Self::migrating(Box::new(vault), legacy)
+    }
+
+    #[cfg(target_os = "android")]
+    pub fn new(_service: impl Into<String>, data_dir: impl AsRef<Path>) -> Self {
+        let vault = FileVault {
+            path: data_dir.as_ref().join(FILE_NAME),
+        };
+        KeyringCredentialStore {
+            vault: Box::new(vault),
+            legacy: None,
         }
     }
 
-    fn fallback_path(&self) -> std::path::PathBuf {
-        self.fallback_dir.join(".credentials.json")
-    }
-
-    fn store_fallback(&self, key: &str, secret: &str) -> Result<(), DomainError> {
-        let path = self.fallback_path();
-        let mut map = self.read_fallback_map()?;
-        map.insert(key.to_string(), secret.to_string());
-
-        let json = serde_json::to_vec(&map).map_err(|e| DomainError::Storage(e.to_string()))?;
-        std::fs::write(&path, &json).map_err(|e| DomainError::Storage(e.to_string()))?;
-        Ok(())
-    }
-
-    fn retrieve_fallback(&self, key: &str) -> Result<Option<String>, DomainError> {
-        let map = self.read_fallback_map()?;
-        Ok(map.get(key).cloned())
-    }
-
-    fn delete_fallback(&self, key: &str) -> Result<(), DomainError> {
-        let path = self.fallback_path();
-        let mut map = self.read_fallback_map()?;
-        if map.remove(key).is_some() {
-            let json = serde_json::to_vec(&map).map_err(|e| DomainError::Storage(e.to_string()))?;
-            std::fs::write(&path, &json).map_err(|e| DomainError::Storage(e.to_string()))?;
+    /// Move what is in the legacy file into `vault`. A secret the vault
+    /// refuses stays in the file, so a locked keychain never loses it.
+    #[cfg(any(test, not(target_os = "android")))]
+    fn migrating(vault: Box<dyn Vault>, legacy: FileVault) -> Self {
+        for (key, secret) in legacy.read().unwrap_or_default() {
+            if vault.set(&key, &secret).is_ok() {
+                let _ = legacy.delete(&key);
+            }
         }
-        Ok(())
-    }
-
-    fn read_fallback_map(&self) -> Result<std::collections::HashMap<String, String>, DomainError> {
-        let path = self.fallback_path();
-        if !path.exists() {
-            return Ok(std::collections::HashMap::new());
+        KeyringCredentialStore {
+            vault,
+            legacy: Some(legacy),
         }
-        let bytes = std::fs::read(&path).map_err(|e| DomainError::Storage(e.to_string()))?;
-        let map: std::collections::HashMap<String, String> =
-            serde_json::from_slice(&bytes).unwrap_or_default();
-        Ok(map)
     }
 }
 
 impl CredentialStore for KeyringCredentialStore {
     fn store(&self, key: &str, secret: &str) -> Result<(), DomainError> {
-        let _ = keyring::Entry::new(&self.service, key)
-            .map_err(|e| DomainError::Storage(e.to_string()))
-            .and_then(|entry| {
-                entry
-                    .set_password(secret)
-                    .map_err(|e| DomainError::Storage(e.to_string()))
-            });
-
-        // Always write to fallback file to ensure we can retrieve it even if OS keychain permissions block reading later
-        self.store_fallback(key, secret)?;
+        self.vault.set(key, secret)?;
+        if let Some(legacy) = &self.legacy {
+            legacy.delete(key)?;
+        }
         Ok(())
     }
 
     fn retrieve(&self, key: &str) -> Result<Option<String>, DomainError> {
-        let entry_res = keyring::Entry::new(&self.service, key)
-            .map_err(|e| DomainError::Storage(e.to_string()));
-
-        if let Ok(entry) = entry_res {
-            if let Ok(s) = entry.get_password() {
-                if !s.is_empty() {
-                    return Ok(Some(s));
-                }
+        // An entry still in the legacy file was never accepted by the vault.
+        if let Some(legacy) = &self.legacy {
+            if let Some(secret) = legacy.get(key)? {
+                return Ok(Some(secret));
             }
         }
-
-        self.retrieve_fallback(key)
+        self.vault.get(key)
     }
 
     fn delete(&self, key: &str) -> Result<(), DomainError> {
-        let entry_res = keyring::Entry::new(&self.service, key)
-            .map_err(|e| DomainError::Storage(e.to_string()));
-
-        if let Ok(entry) = entry_res {
-            let _ = entry.delete_credential();
+        if let Some(legacy) = &self.legacy {
+            legacy.delete(key)?;
         }
-
-        self.delete_fallback(key)
+        self.vault.delete(key)
     }
+}
+
+fn storage(e: impl std::fmt::Display) -> DomainError {
+    DomainError::Storage(e.to_string())
 }
 
 #[cfg(test)]
 mod tests {
+    use std::sync::{Arc, Mutex};
+
     use super::*;
 
-    #[test]
-    fn test_fallback_persistence() {
-        let temp_dir = std::env::temp_dir().join(format!("prose_test_{}", uuid_now()));
-        std::fs::create_dir_all(&temp_dir).unwrap();
-
-        {
-            let store = KeyringCredentialStore::new("prose_test", temp_dir.clone());
-            store.store("test_key", "test_val").unwrap();
-        } // Simulate drop/restart
-
-        {
-            let store = KeyringCredentialStore::new("prose_test", temp_dir.clone());
-            let val = store.retrieve("test_key").unwrap();
-            assert_eq!(val.as_deref(), Some("test_val"));
-        }
-
-        std::fs::remove_dir_all(&temp_dir).unwrap();
+    #[derive(Clone, Default)]
+    struct MemoryVault {
+        secrets: Arc<Mutex<HashMap<String, String>>>,
+        locked: bool,
     }
 
-    fn uuid_now() -> u64 {
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_nanos() as u64
+    impl Vault for MemoryVault {
+        fn set(&self, key: &str, secret: &str) -> Result<(), DomainError> {
+            if self.locked {
+                return Err(storage("locked"));
+            }
+            self.secrets
+                .lock()
+                .unwrap()
+                .insert(key.into(), secret.into());
+            Ok(())
+        }
+
+        fn get(&self, key: &str) -> Result<Option<String>, DomainError> {
+            Ok(self.secrets.lock().unwrap().get(key).cloned())
+        }
+
+        fn delete(&self, key: &str) -> Result<(), DomainError> {
+            self.secrets.lock().unwrap().remove(key);
+            Ok(())
+        }
+    }
+
+    fn legacy_file(name: &str) -> FileVault {
+        let path = std::env::temp_dir().join(format!("prose_{name}_{}.json", std::process::id()));
+        let file = FileVault { path };
+        file.set("password", "hunter2").unwrap();
+        file
+    }
+
+    #[test]
+    fn moves_the_legacy_file_into_the_vault() {
+        let legacy = legacy_file("moves");
+        let path = legacy.path.clone();
+        let vault = MemoryVault::default();
+
+        let store = KeyringCredentialStore::migrating(Box::new(vault.clone()), legacy);
+
+        assert!(!path.exists());
+        assert_eq!(vault.get("password").unwrap().as_deref(), Some("hunter2"));
+        assert_eq!(
+            store.retrieve("password").unwrap().as_deref(),
+            Some("hunter2")
+        );
+    }
+
+    #[test]
+    fn keeps_the_secret_when_the_vault_refuses_it() {
+        let legacy = legacy_file("refuses");
+        let path = legacy.path.clone();
+        let vault = MemoryVault {
+            locked: true,
+            ..Default::default()
+        };
+
+        let store = KeyringCredentialStore::migrating(Box::new(vault), legacy);
+
+        assert!(store.store("password", "new").is_err());
+        assert_eq!(
+            store.retrieve("password").unwrap().as_deref(),
+            Some("hunter2")
+        );
+        store.delete("password").unwrap();
+        assert!(!path.exists());
     }
 }

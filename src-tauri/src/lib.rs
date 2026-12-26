@@ -51,7 +51,7 @@ pub fn run() {
             ]);
 
             let credentials: Arc<dyn CredentialStore> =
-                Arc::new(KeyringCredentialStore::new("prose", app_data.clone()));
+                Arc::new(KeyringCredentialStore::new("prose", &app_data));
 
             // Restore sync configuration from keychain if previously saved.
             let sync_config = {
