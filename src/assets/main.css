@@ -1,0 +1,654 @@
+/* Layer order is fixed here so PrimeVue's generated styles sit under ours and under utilities. */
+@layer theme, base, primevue, components, utilities;
+
+@import 'tailwindcss';
+
+/* `sepia` names a theme here. Tailwind's filter of the same name would tint the whole app yellow. */
+@source not inline('sepia');
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  --font-serif: 'Literata', Georgia, serif;
+
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@theme inline {
+  --color-page: var(--bg-app);
+  --color-card: var(--bg-card);
+  --color-line: var(--border-color);
+  --color-edge: var(--border-color-hover);
+  --color-ink: var(--text-primary);
+  --color-mute: var(--text-secondary);
+  --color-signal: var(--accent-color);
+  --color-on-signal: var(--accent-ink);
+}
+
+/* Tokens. Black ink, white page, one line between things; orange marks small signals only. */
+:root {
+  --bg-app: #ffffff;
+  --bg-card: #f3f3f3;
+  --border-color: #e3e3e3;
+  --border-color-hover: #c9c9c9;
+  --text-primary: #0a0a0a;
+  --text-secondary: #666666;
+  --accent-color: #e8522a;
+  --accent-ink: #ffffff;
+
+  --dur-1: 120ms;
+  --dur-2: 240ms;
+  --dur-3: 420ms;
+  --dur-4: 800ms;
+
+  --nav-height: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  --top-bar-height: 4.5rem;
+
+  color-scheme: light;
+}
+
+/* Grey */
+.paper {
+  --bg-app: #ececec;
+  --bg-card: #e2e2e2;
+  --border-color: #d3d3d3;
+  --border-color-hover: #b6b6b6;
+  --text-secondary: #575757;
+}
+
+.sepia {
+  --bg-app: #e8dfcb;
+  --bg-card: #dfd4bc;
+  --border-color: #d1c4a8;
+  --border-color-hover: #b7a789;
+  --text-primary: #2e2218;
+  --text-secondary: #6a5845;
+}
+
+.dark {
+  --bg-app: #181818;
+  --bg-card: #222222;
+  --border-color: #303030;
+  --border-color-hover: #4f4f4f;
+  --text-primary: #ededed;
+  --text-secondary: #9e9e9e;
+  color-scheme: dark;
+}
+
+/* Black */
+.oled {
+  --bg-app: #000000;
+  --bg-card: #121212;
+  --border-color: #262626;
+  --border-color-hover: #454545;
+  --text-primary: #f2f2f2;
+  --text-secondary: #989898;
+}
+
+.sepia-dark {
+  --bg-app: #1c1611;
+  --bg-card: #261f18;
+  --border-color: #372e24;
+  --border-color-hover: #564939;
+  --text-primary: #efe6d5;
+  --text-secondary: #a89a85;
+}
+
+.night {
+  --bg-app: #000000;
+  --bg-card: #0e0c0a;
+  --border-color: #211c17;
+  --border-color-hover: #3a3129;
+  --text-primary: #a8947f;
+  --text-secondary: #7a6a5a;
+  --accent-color: #b8602f;
+  --accent-ink: #000000;
+}
+
+.eink {
+  --bg-card: #ffffff;
+  --border-color: #444444;
+  --border-color-hover: #777777;
+  --text-primary: #000000;
+  --text-secondary: #222222;
+  --accent-color: #000000;
+}
+
+.eink-dark {
+  --bg-app: #000000;
+  --bg-card: #000000;
+  --border-color: #888888;
+  --border-color-hover: #777777;
+  --text-primary: #ffffff;
+  --text-secondary: #dddddd;
+  --accent-color: #ffffff;
+  --accent-ink: #000000;
+}
+
+@layer base {
+  * {
+    touch-action: manipulation;
+  }
+
+  html,
+  body,
+  #app {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  html,
+  body {
+    overflow: hidden;
+    position: fixed;
+    width: 100%;
+    overscroll-behavior: none;
+  }
+
+  html {
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition:
+      background-color var(--dur-3) var(--ease-out-soft),
+      color var(--dur-3) var(--ease-out-soft);
+  }
+
+  body {
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  button {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+
+  input::placeholder {
+    color: var(--text-secondary);
+    opacity: 1;
+  }
+
+  nav,
+  button,
+  header,
+  .select-none {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--text-primary);
+    color: var(--bg-app);
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-color-hover);
+  }
+}
+
+@layer components {
+  /* Type */
+  .t-title {
+    font-size: 2.5rem;
+    font-weight: 500;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+  }
+
+  .t-heading {
+    font-size: 1.25rem;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    line-height: 1.4;
+  }
+
+  .t-label {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 18px;
+  }
+
+  .t-meta {
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--text-secondary);
+  }
+
+  .t-caption {
+    font-size: 11px;
+    line-height: 15px;
+    color: var(--text-secondary);
+  }
+
+  .t-num {
+    font-weight: 400;
+    letter-spacing: -0.045em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  /* Buttons: pills. Everything else is square. */
+  .btn {
+    display: inline-flex;
+    height: 2.75rem;
+    min-width: 2.75rem;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    padding: 0 0.25rem;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition:
+      opacity var(--dur-1) ease-out,
+      transform var(--dur-2) var(--ease-spring),
+      background-color var(--dur-2) ease-out,
+      color var(--dur-2) ease-out,
+      border-color var(--dur-2) ease-out;
+  }
+
+  .btn:hover:not(:disabled) {
+    opacity: 0.66;
+  }
+
+  .btn:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+
+  .btn:disabled {
+    opacity: 0.3;
+  }
+
+  .btn-solid {
+    padding: 0 1.25rem;
+    background: var(--text-primary);
+    color: var(--bg-app);
+  }
+
+  .btn-solid:hover:not(:disabled) {
+    opacity: 0.86;
+  }
+
+  .btn-line {
+    padding: 0 1.125rem;
+    border-color: var(--border-color-hover);
+  }
+
+  .btn-line:hover:not(:disabled) {
+    border-color: var(--text-primary);
+    opacity: 1;
+  }
+
+  .btn-lg {
+    height: 3.25rem;
+    padding: 0 2rem;
+    font-size: 15px;
+  }
+
+  /* Underlined text input */
+  .field {
+    width: 100%;
+    height: 2.75rem;
+    border: 0;
+    border-bottom: 1px solid var(--border-color-hover);
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    caret-color: var(--accent-color);
+    transition: border-color var(--dur-2) ease-out;
+  }
+
+  .field:focus,
+  .field:focus-visible {
+    outline: none;
+    border-color: var(--text-primary);
+  }
+
+  /* A row that answers to the pointer by nudging its text. */
+  .row-link {
+    cursor: pointer;
+    transition:
+      opacity var(--dur-1) ease-out,
+      transform var(--dur-2) var(--ease-spring);
+  }
+
+  .row-link:hover {
+    transform: translateX(4px);
+  }
+
+  .row-link:active {
+    opacity: 0.6;
+  }
+
+  .hairline-b {
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .section {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    border-bottom: 1px solid var(--border-color);
+    padding: 1.5rem;
+  }
+
+  /* Staggered entrance: set --i on each child of a view. */
+  .rise {
+    /* backwards, not both: a filled animation would override hover and list moves. */
+    animation: rise var(--dur-4) var(--ease-spring) backwards;
+    animation-delay: calc(var(--i, 0) * 55ms);
+  }
+
+  .fade-in {
+    animation: fade-in var(--dur-3) ease-out backwards;
+    animation-delay: calc(var(--i, 0) * 40ms);
+  }
+}
+
+/* Unlayered so they beat PrimeVue and can be toggled from templates. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes grow-up {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes tick-in {
+  from {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes pulse-soft {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Vue transitions shared across views */
+.page-enter-active {
+  transition:
+    opacity var(--dur-3) ease-out,
+    transform var(--dur-3) var(--ease-spring);
+}
+
+.page-leave-active {
+  transition: opacity 90ms ease-in;
+}
+
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.page-leave-to {
+  opacity: 0;
+}
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity var(--dur-2) ease-out;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+.sheet-up-enter-active,
+.sheet-up-leave-active {
+  transition:
+    transform var(--dur-3) var(--ease-spring),
+    opacity var(--dur-2) ease-out;
+}
+
+.sheet-up-enter-from,
+.sheet-up-leave-to {
+  opacity: 0;
+  transform: translateY(100%);
+}
+
+.pop-enter-active,
+.pop-leave-active {
+  transition:
+    opacity var(--dur-2) ease-out,
+    transform var(--dur-3) var(--ease-spring);
+}
+
+.pop-enter-from,
+.pop-leave-to {
+  opacity: 0;
+  transform: translateY(8px) scale(0.97);
+}
+
+/* Lists that reorder, filter and remove with movement */
+.shuffle-move,
+.shuffle-enter-active {
+  transition:
+    transform var(--dur-3) var(--ease-spring),
+    opacity var(--dur-3) ease-out;
+}
+
+.shuffle-leave-active {
+  display: none;
+}
+
+.shuffle-enter-from {
+  opacity: 0;
+  transform: scale(0.96);
+}
+
+/* PrimeVue: square surfaces, no shadows, ink controls */
+.p-component {
+  font-family: var(--font-sans);
+}
+
+.p-dataview,
+.p-dataview-content {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+}
+
+.p-overlay-mask.p-drawer-mask,
+.p-overlay-mask.p-dialog-mask {
+  background: rgb(0 0 0 / 0.38);
+}
+
+.p-drawer,
+.p-dialog {
+  border: 0;
+  border-radius: 0;
+  background: var(--bg-app);
+  color: var(--text-primary);
+  box-shadow: none;
+}
+
+.p-drawer-mask .p-drawer {
+  transition: transform var(--dur-3) var(--ease-spring);
+}
+
+.p-drawer-bottom .p-drawer {
+  height: auto;
+  max-height: 92%;
+  border-top: 1px solid var(--text-primary);
+}
+
+.p-drawer-right .p-drawer {
+  border-left: 1px solid var(--border-color);
+}
+
+.p-slider {
+  background: var(--border-color-hover);
+  border-radius: 0;
+}
+
+.p-slider-horizontal {
+  height: 1px;
+}
+
+.p-slider-horizontal .p-slider-range {
+  height: 2px;
+  top: -0.5px;
+  background: var(--text-primary);
+}
+
+.p-slider-horizontal .p-slider-handle {
+  width: 14px;
+  height: 20px;
+  margin-top: -10px;
+  margin-inline-start: -7px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--text-primary);
+  box-shadow: none;
+  transition: transform var(--dur-2) var(--ease-spring);
+}
+
+.p-slider-handle::before,
+.p-slider-handle::after {
+  display: none;
+}
+
+.p-slider-handle:hover {
+  background: var(--text-primary);
+  transform: scale(1.15);
+}
+
+.p-slider:not(.p-disabled) .p-slider-handle:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.p-select {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.p-select-label {
+  color: var(--text-primary);
+}
+
+.p-select-dropdown {
+  color: var(--text-primary);
+}
+
+.p-select-overlay,
+.p-menu.p-menu-overlay {
+  border: 1px solid var(--text-primary);
+  border-radius: 0;
+  background: var(--bg-app);
+  color: var(--text-primary);
+  box-shadow: none;
+  font-size: 13px;
+}
+
+.p-select-option {
+  border-radius: 0;
+  color: var(--text-primary);
+}
+
+.p-select-option.p-focus {
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+
+.p-select-option.p-select-option-selected,
+.p-select-option.p-select-option-selected.p-focus {
+  background: var(--text-primary);
+  color: var(--bg-app);
+}
+
+.p-menu-list {
+  padding: 0;
+  gap: 0;
+}
+
+/* E-ink panels ghost on movement, so nothing moves there. */
+.eink *,
+.eink-dark * {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

@@ -1,0 +1,7 @@
+export { default as ReaderAnnotationPopover, type SelectionAction } from './ReaderAnnotationPopover.vue'
+export { default as ReaderClickZones } from './ReaderClickZones.vue'
+export { default as ReaderContentsPanel, type ContentsTab } from './ReaderContentsPanel.vue'
+export { default as ReaderDock } from './ReaderDock.vue'
+export { default as ReaderHeader } from './ReaderHeader.vue'
+export { default as ReaderImageViewer } from './ReaderImageViewer.vue'
+export { default as ReaderQuickSettings } from './ReaderQuickSettings.vue'

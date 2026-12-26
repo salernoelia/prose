@@ -1,0 +1,75 @@
+---
+import '@fontsource-variable/schibsted-grotesk';
+import '../styles/site.css';
+
+interface Props {
+	title?: string;
+	description?: string;
+}
+
+const {
+	title = 'Prose, a quiet reader for EPUB and PDF',
+	description = 'A minimalist, local-first reader for EPUB and PDF. Your library stays on your device, with optional sync through your own WebDAV server.',
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="theme-color" content="#ffffff" />
+		<link rel="icon" type="image/png" href="/favicon.png" />
+		<meta name="generator" content={Astro.generator} />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<meta name="author" content="Elia Salerno" />
+		<meta property="og:type" content="website" />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<!-- Set before first paint, so reveals never flash and pages without scripts show everything. -->
+		<script is:inline>
+			document.documentElement.classList.add('js');
+		</script>
+	</head>
+	<body>
+		<header class="top">
+			<a class="wordmark" href="/"><img src="/mark.svg" alt="" width="30" height="20" />Prose</a>
+			<nav>
+				<a class="quiet" href="/privacy">Privacy</a>
+				<a class="pill pill-small" href="https://github.com/salernoelia/prose" rel="noopener">GitHub</a>
+			</nav>
+		</header>
+
+		<slot />
+
+		<footer class="foot">
+			<span class="wordmark"><img src="/mark.svg" alt="" width="30" height="20" />Prose</span>
+			<nav>
+				<a href="/privacy">Privacy</a>
+				<a href="https://github.com/salernoelia/prose" rel="noopener">GitHub</a>
+				<a href="mailto:hello@eliasalerno.ch">hello@eliasalerno.ch</a>
+			</nav>
+			<span>&copy; 2026 Elia Salerno</span>
+		</footer>
+
+		<script>
+			const header = document.querySelector('.top');
+			const onScroll = () => header?.classList.toggle('scrolled', window.scrollY > 8);
+			addEventListener('scroll', onScroll, { passive: true });
+			onScroll();
+
+			const seen = new IntersectionObserver(
+				(entries) => {
+					for (const entry of entries) {
+						if (!entry.isIntersecting) continue;
+						entry.target.classList.add('in');
+						seen.unobserve(entry.target);
+					}
+				},
+				{ rootMargin: '0px 0px -8% 0px' },
+			);
+			document.querySelectorAll('[data-reveal]').forEach((el) => seen.observe(el));
+		</script>
+	</body>
+</html>

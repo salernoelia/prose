@@ -1,0 +1,50 @@
+---
+/** A desktop window around a 2560x1600 screenshot. */
+interface Props {
+	shot: string;
+	alt: string;
+	eager?: boolean;
+}
+
+const { shot, alt, eager = false } = Astro.props;
+---
+
+<figure class="window">
+	<div class="bar" aria-hidden="true"><i></i><i></i><i></i></div>
+	<img src={`/shots/${shot}.webp`} alt={alt} width="2560" height="1600" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+</figure>
+
+<style>
+	.window {
+		margin: 0;
+		overflow: hidden;
+		border-radius: clamp(8px, 1.2vw, 16px);
+		background: #fff;
+		box-shadow:
+			0 0 0 1px rgb(10 10 10 / 0.11),
+			0 2px 6px rgb(10 10 10 / 0.05),
+			0 50px 90px -40px rgb(10 10 10 / 0.35);
+	}
+
+	.bar {
+		display: flex;
+		gap: clamp(4px, 0.6vw, 8px);
+		height: clamp(20px, 2.6vw, 36px);
+		align-items: center;
+		border-bottom: 1px solid #ececec;
+		background: #fafafa;
+		padding: 0 clamp(8px, 1.2vw, 16px);
+	}
+
+	.bar i {
+		width: clamp(6px, 0.8vw, 11px);
+		height: clamp(6px, 0.8vw, 11px);
+		border-radius: 50%;
+		background: #d6d6d6;
+	}
+
+	img {
+		width: 100%;
+		height: auto;
+	}
+</style>

@@ -1,0 +1,126 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Privacy, Prose" description="Prose collects no data. Your library stays on your device.">
+	<main>
+		<header>
+			<h1 class="headline">Privacy Policy</h1>
+			<p class="mute">Last updated: July 15, 2026</p>
+		</header>
+
+		<section class="part">
+				<h2>Overview</h2>
+				<p>
+					Prose is designed from the ground up to be a local-first, privacy-respecting ePub and PDF reader. 
+					We believe your reading habits, library collection, highlights, and notes should belong to you. 
+					Therefore, Prose is built to run entirely on your own hardware without transmitting data to us or any third parties.
+				</p>
+			</section>
+
+			<section class="part">
+				<h2>1. No Data Collection</h2>
+				<p>
+					Prose does not collect, monitor, store, or transmit any personal data.
+				</p>
+				<ul>
+					<li><strong>No Telemetry:</strong> We do not gather usage statistics, crash logs, or activity patterns.</li>
+					<li><strong>No Tracking:</strong> There are no advertising trackers, analytics packages, or marketing SDKs integrated into the application.</li>
+					<li><strong>No Accounts:</strong> You do not need to register an account or provide an email address to use Prose.</li>
+				</ul>
+			</section>
+
+			<section class="part">
+				<h2>2. Local Storage</h2>
+				<p>
+					All data created or imported within Prose is stored locally on your device. This includes:
+				</p>
+				<ul>
+					<li>Your library catalog (metadata, book names, authors, and cover art).</li>
+					<li>Your book files (.epub and .pdf format).</li>
+					<li>Your bookmarks, text highlights, and progress locator records.</li>
+					<li>Your custom reading configuration settings.</li>
+				</ul>
+				<p>
+					This data is saved in a secure SQLite database and filesystem storage within the application sandbox. It never leaves your device unless you choose to configure cloud synchronization.
+				</p>
+			</section>
+
+			<section class="part">
+				<h2>3. WebDAV Synchronization</h2>
+				<p>
+					Prose offers an optional synchronization feature that connects to a WebDAV server of your choice. If you choose to enable this feature:
+				</p>
+				<ul>
+					<li>Your book files, reading positions, bookmarks, highlights, and settings will be synchronized directly with your own WebDAV server.</li>
+					<li>All transmissions are performed over a secure, encrypted HTTPS protocol.</li>
+					<li>We do not operate any synchronization servers. We never see, transit, or store your WebDAV server credentials or book database files.</li>
+					<li>Your WebDAV server username and password are saved directly in your operating system's native secure credential store (such as Apple Keychain on macOS/iOS or Windows Credential Manager) and are never stored in plaintext.</li>
+				</ul>
+			</section>
+
+			<section class="part">
+				<h2>4. Third-Party Services</h2>
+				<p>
+					Because Prose runs locally and syncs directly to your own server, the application does not communicate with any third-party APIs. There are no external databases, hosting providers, or CDNs involved in your daily reading workflow.
+				</p>
+			</section>
+
+			<section class="part">
+				<h2>5. Contact Information</h2>
+				<p>
+					If you have any questions or feedback regarding our commitment to privacy or the security of the Prose application, please contact us at:
+				</p>
+				<p class="email">
+					<a href="mailto:hello@eliasalerno.ch">hello@eliasalerno.ch</a>
+				</p>
+			</section>
+	</main>
+</Layout>
+
+<style>
+	main {
+		width: min(100%, 760px);
+		margin-inline: auto;
+		padding: clamp(56px, 10vh, 112px) var(--gutter) 128px;
+	}
+
+	header {
+		display: flex;
+		flex-direction: column;
+		gap: 20px;
+		padding-bottom: 48px;
+	}
+
+	.part {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+		border-top: 1px solid var(--line);
+		padding-block: 36px;
+	}
+
+	h2 {
+		font-size: 1.375rem;
+		font-weight: 500;
+		letter-spacing: -0.015em;
+	}
+
+	ul {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		margin: 0;
+		padding-left: 20px;
+	}
+
+	li::marker {
+		color: var(--signal);
+	}
+
+	.email a {
+		font-weight: 500;
+		text-decoration: underline;
+		text-underline-offset: 4px;
+	}
+</style>
