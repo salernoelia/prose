@@ -108,7 +108,7 @@ const sampleStyle = computed(() => ({
         <div class="lg:border-line flex h-full min-h-0 flex-col gap-6 overflow-y-auto px-6 pt-[calc(2.5rem+env(safe-area-inset-top,0px))] pb-[calc(1rem+env(safe-area-inset-bottom,0px))] lg:justify-between lg:border-r lg:px-16 lg:py-10">
           <span class="rise text-xl font-semibold tracking-[-0.04em]">Prose</span>
           <div class="flex flex-1 flex-col justify-center gap-10 lg:flex-none lg:gap-6">
-            <LightArt class="fade-in mx-auto max-h-[48vh] max-w-md lg:hidden" />
+            <LightArt class="fade-in h-[36vh] lg:hidden" />
             <div class="flex flex-col gap-3 lg:gap-6">
               <h1 class="rise text-[40px] leading-[1.08] font-medium tracking-[-0.035em] lg:text-[72px]" style="--i: 2">
                 Your books. <span class="text-mute block">Nothing else.</span>
@@ -121,8 +121,8 @@ const sampleStyle = computed(() => ({
             <button type="button" class="btn w-full lg:w-auto" @click="finish">Skip setup</button>
           </div>
         </div>
-        <div class="fade-in hidden items-center justify-center overflow-hidden lg:flex">
-          <LightArt class="max-h-[90vh] max-w-[720px]" />
+        <div class="fade-in hidden min-h-0 overflow-hidden lg:block">
+          <LightArt class="h-full" />
         </div>
       </div>
 

@@ -2,7 +2,7 @@
 
 A local-first reader for EPUB and PDF. Your books, notes and reading history stay on your device, with optional sync through your own WebDAV server.
 
-![The library, home and reading screens on iPhone](docs/hero.png)
+![Prose: the reader on a desktop and the home screen on iPhone](docs/hero.png)
 
 [Download on the App Store](https://apps.apple.com/app/prose-reader/id6785636552) for iPhone and iPad. Mac, Linux and Android are planned.
 

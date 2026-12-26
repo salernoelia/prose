@@ -1,7 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import Phone from '../components/Phone.astro';
-import Sun from '../components/Sun.astro';
 import Window from '../components/Window.astro';
 
 /** The store listing, without a country so visitors get their own. Empty means: link the source. */
@@ -44,7 +43,6 @@ const readerShots = themes.map((theme) => ({
 			</p>
 
 			<div class="stage">
-				<div class="stage-sun"><Sun id="hero" rising /></div>
 				<div class="stage-side rise" style="--i:5">
 					<Phone shots={[{ name: 'phone-library', alt: 'The Prose library' }]} eager />
 				</div>
@@ -136,7 +134,7 @@ const readerShots = themes.map((theme) => ({
 		</section>
 
 		<section class="close">
-			<div class="close-sun"><Sun id="close" /></div>
+			<img class="close-art" src="/ribs.webp" alt="" width="2000" height="1125" loading="lazy" decoding="async" />
 			<div class="close-words" data-reveal>
 				<h2 class="display">Start reading.</h2>
 				<a class="pill" href={action.href} rel="noopener">{action.label}</a>
@@ -257,23 +255,11 @@ const readerShots = themes.map((theme) => ({
 		align-items: flex-start;
 		justify-content: center;
 		width: min(100%, 1120px);
-		margin-top: 8px;
-		padding-top: clamp(88px, 12vw, 150px);
-		padding-bottom: clamp(48px, 7vw, 112px);
-	}
-
-	.stage-sun {
-		/* Padded past the artwork, so the mask below does not cut off the glow. */
-		--sun: min(78%, 760px);
-		position: absolute;
-		top: 0;
-		left: 50%;
-		width: calc(var(--sun) * 1.3);
-		margin-top: calc(var(--sun) * -0.15);
-		padding: calc(var(--sun) * 0.15);
-		transform: translate(-50%, calc(var(--t) * 6%));
-		/* Only the rising half: the dark lower half would poke out under the phones. */
-		mask-image: linear-gradient(#000 48%, transparent 67%);
+		overflow: hidden;
+		margin-block: clamp(32px, 5vw, 64px) clamp(48px, 7vw, 112px);
+		padding: clamp(40px, 6vw, 80px) clamp(16px, 4vw, 48px);
+		border-radius: clamp(12px, 2vw, 24px);
+		background: url('/ribs.webp') center / cover;
 	}
 
 	.stage-centre {
@@ -488,7 +474,6 @@ const readerShots = themes.map((theme) => ({
 
 	/* Close */
 	.close {
-		--sun-ink: #ffffff;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -500,8 +485,10 @@ const readerShots = themes.map((theme) => ({
 		text-align: center;
 	}
 
-	.close-sun {
-		width: min(64vw, 40vh, 420px);
+	.close-art {
+		width: min(88vw, 720px);
+		height: auto;
+		border-radius: clamp(12px, 2vw, 24px);
 	}
 
 	.close-words {
